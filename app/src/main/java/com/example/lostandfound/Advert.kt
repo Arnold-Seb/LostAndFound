@@ -10,5 +10,7 @@ data class Advert(
     val location: String,
     val category: String,
     val imageUri: String,
-    val createdAt: String
+    val createdAt: String,
+    val latitude: Double,
+    val longitude: Double
 )

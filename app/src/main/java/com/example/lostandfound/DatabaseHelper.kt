@@ -10,8 +10,9 @@ class DatabaseHelper(context: Context) :
     SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
 
     companion object {
+
         private const val DATABASE_NAME = "lost_found.db"
-        private const val DATABASE_VERSION = 1
+        private const val DATABASE_VERSION = 2
 
         private const val TABLE_ADVERTS = "adverts"
 
@@ -25,9 +26,12 @@ class DatabaseHelper(context: Context) :
         private const val COL_CATEGORY = "category"
         private const val COL_IMAGE_URI = "image_uri"
         private const val COL_CREATED_AT = "created_at"
+        private const val COL_LATITUDE = "latitude"
+        private const val COL_LONGITUDE = "longitude"
     }
 
     override fun onCreate(db: SQLiteDatabase) {
+
         val createTable = """
             CREATE TABLE $TABLE_ADVERTS (
                 $COL_ID INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -39,14 +43,21 @@ class DatabaseHelper(context: Context) :
                 $COL_LOCATION TEXT NOT NULL,
                 $COL_CATEGORY TEXT NOT NULL,
                 $COL_IMAGE_URI TEXT NOT NULL,
-                $COL_CREATED_AT TEXT NOT NULL
+                $COL_CREATED_AT TEXT NOT NULL,
+                $COL_LATITUDE REAL NOT NULL,
+                $COL_LONGITUDE REAL NOT NULL
             )
         """.trimIndent()
 
         db.execSQL(createTable)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+    override fun onUpgrade(
+        db: SQLiteDatabase,
+        oldVersion: Int,
+        newVersion: Int
+    ) {
+
         db.execSQL("DROP TABLE IF EXISTS $TABLE_ADVERTS")
         onCreate(db)
     }
@@ -60,11 +71,15 @@ class DatabaseHelper(context: Context) :
         location: String,
         category: String,
         imageUri: String,
-        createdAt: String
+        createdAt: String,
+        latitude: Double,
+        longitude: Double
     ): Boolean {
+
         val db = writableDatabase
 
         val values = ContentValues().apply {
+
             put(COL_POST_TYPE, postType)
             put(COL_NAME, name)
             put(COL_PHONE, phone)
@@ -74,16 +89,21 @@ class DatabaseHelper(context: Context) :
             put(COL_CATEGORY, category)
             put(COL_IMAGE_URI, imageUri)
             put(COL_CREATED_AT, createdAt)
+            put(COL_LATITUDE, latitude)
+            put(COL_LONGITUDE, longitude)
         }
 
         val result = db.insert(TABLE_ADVERTS, null, values)
+
         db.close()
 
         return result != -1L
     }
 
     fun getAllAdverts(): ArrayList<Advert> {
+
         val adverts = ArrayList<Advert>()
+
         val db = readableDatabase
 
         val cursor = db.rawQuery(
@@ -92,6 +112,7 @@ class DatabaseHelper(context: Context) :
         )
 
         if (cursor.moveToFirst()) {
+
             do {
                 adverts.add(cursorToAdvert(cursor))
             } while (cursor.moveToNext())
@@ -104,7 +125,9 @@ class DatabaseHelper(context: Context) :
     }
 
     fun getAdvertsByCategory(category: String): ArrayList<Advert> {
+
         val adverts = ArrayList<Advert>()
+
         val db = readableDatabase
 
         val cursor = db.rawQuery(
@@ -113,6 +136,7 @@ class DatabaseHelper(context: Context) :
         )
 
         if (cursor.moveToFirst()) {
+
             do {
                 adverts.add(cursorToAdvert(cursor))
             } while (cursor.moveToNext())
@@ -125,6 +149,7 @@ class DatabaseHelper(context: Context) :
     }
 
     fun getAdvertById(id: Int): Advert? {
+
         val db = readableDatabase
 
         val cursor = db.rawQuery(
@@ -145,6 +170,7 @@ class DatabaseHelper(context: Context) :
     }
 
     fun deleteAdvert(id: Int): Boolean {
+
         val db = writableDatabase
 
         val result = db.delete(
@@ -159,6 +185,7 @@ class DatabaseHelper(context: Context) :
     }
 
     private fun cursorToAdvert(cursor: Cursor): Advert {
+
         return Advert(
             id = cursor.getInt(cursor.getColumnIndexOrThrow(COL_ID)),
             postType = cursor.getString(cursor.getColumnIndexOrThrow(COL_POST_TYPE)),
@@ -169,7 +196,9 @@ class DatabaseHelper(context: Context) :
             location = cursor.getString(cursor.getColumnIndexOrThrow(COL_LOCATION)),
             category = cursor.getString(cursor.getColumnIndexOrThrow(COL_CATEGORY)),
             imageUri = cursor.getString(cursor.getColumnIndexOrThrow(COL_IMAGE_URI)),
-            createdAt = cursor.getString(cursor.getColumnIndexOrThrow(COL_CREATED_AT))
+            createdAt = cursor.getString(cursor.getColumnIndexOrThrow(COL_CREATED_AT)),
+            latitude = cursor.getDouble(cursor.getColumnIndexOrThrow(COL_LATITUDE)),
+            longitude = cursor.getDouble(cursor.getColumnIndexOrThrow(COL_LONGITUDE))
         )
     }
 }

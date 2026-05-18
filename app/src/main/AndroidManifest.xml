@@ -1,30 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:allowBackup="true"
         android:label="Lost and Found"
         android:supportsRtl="true"
         android:theme="@style/Theme.LostAndFound">
 
+        <!-- GOOGLE MAPS API KEY -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="AIzaSyDrEkF_GfeI55kUDuS5RxIH03aZnWAhn5I" />
+
+        <!-- MAP ACTIVITY -->
+        <activity
+            android:name=".MapActivity"
+            android:exported="false" />
+
+        <!-- DETAIL PAGE -->
         <activity
             android:name=".DetailActivity"
             android:exported="false" />
 
+        <!-- LIST PAGE -->
         <activity
             android:name=".ListAdvertActivity"
             android:exported="false" />
 
+        <!-- CREATE ADVERT PAGE -->
         <activity
             android:name=".CreateAdvertActivity"
             android:exported="false" />
 
+        <!-- MAIN PAGE -->
         <activity
             android:name=".MainActivity"
             android:exported="true">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
+
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 

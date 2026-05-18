@@ -1,180 +1,175 @@
 package com.example.lostandfound
 
+import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.Geocoder
+import android.location.Location
 import android.net.Uri
 import android.os.Bundle
-import android.widget.ArrayAdapter
-import android.widget.Button
-import android.widget.EditText
-import android.widget.ImageView
-import android.widget.RadioButton
-import android.widget.Spinner
-import android.widget.Toast
+import android.widget.*
+import androidx.core.app.ActivityCompat
+import com.google.android.gms.location.LocationServices
 import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import java.util.*
 
 class CreateAdvertActivity : Activity() {
 
     private val pickImageRequestCode = 100
+
     private var selectedImageUri: Uri? = null
+
+    private var latitude = 0.0
+    private var longitude = 0.0
 
     private lateinit var databaseHelper: DatabaseHelper
 
-    private lateinit var radioLost: RadioButton
-    private lateinit var radioFound: RadioButton
-    private lateinit var editName: EditText
-    private lateinit var editPhone: EditText
-    private lateinit var editDescription: EditText
-    private lateinit var editDateLostFound: EditText
     private lateinit var editLocation: EditText
-    private lateinit var spinnerCategory: Spinner
-    private lateinit var btnChooseImage: Button
-    private lateinit var btnSaveAdvert: Button
-    private lateinit var imagePreview: ImageView
-
-    private val categories = arrayOf(
-        "Electronics",
-        "Pets",
-        "Wallets",
-        "Keys",
-        "Documents",
-        "Other"
-    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
+
         super.onCreate(savedInstanceState)
+
         setContentView(R.layout.activity_create_advert)
 
         databaseHelper = DatabaseHelper(this)
 
-        radioLost = findViewById(R.id.radioLost)
-        radioFound = findViewById(R.id.radioFound)
-        editName = findViewById(R.id.editName)
-        editPhone = findViewById(R.id.editPhone)
-        editDescription = findViewById(R.id.editDescription)
-        editDateLostFound = findViewById(R.id.editDateLostFound)
+        val radioLost = findViewById<RadioButton>(R.id.radioLost)
+        val editName = findViewById<EditText>(R.id.editName)
+        val editPhone = findViewById<EditText>(R.id.editPhone)
+        val editDescription = findViewById<EditText>(R.id.editDescription)
+        val editDateLostFound = findViewById<EditText>(R.id.editDateLostFound)
+
         editLocation = findViewById(R.id.editLocation)
-        spinnerCategory = findViewById(R.id.spinnerCategory)
-        btnChooseImage = findViewById(R.id.btnChooseImage)
-        btnSaveAdvert = findViewById(R.id.btnSaveAdvert)
-        imagePreview = findViewById(R.id.imagePreview)
+
+        val spinnerCategory = findViewById<Spinner>(R.id.spinnerCategory)
+
+        val btnChooseImage = findViewById<Button>(R.id.btnChooseImage)
+        val btnSaveAdvert = findViewById<Button>(R.id.btnSaveAdvert)
+        val btnGetCurrentLocation = findViewById<Button>(R.id.btnGetCurrentLocation)
+
+        val imagePreview = findViewById<ImageView>(R.id.imagePreview)
+
+        val categories = arrayOf(
+            "Electronics",
+            "Pets",
+            "Wallets",
+            "Keys",
+            "Documents",
+            "Other"
+        )
 
         val adapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_item,
             categories
         )
+
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+
         spinnerCategory.adapter = adapter
 
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        val today = SimpleDateFormat(
+            "yyyy-MM-dd",
+            Locale.getDefault()
+        ).format(Date())
+
         editDateLostFound.setText(today)
 
         btnChooseImage.setOnClickListener {
-            openImagePicker()
+
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+
+            intent.type = "image/*"
+
+            startActivityForResult(intent, pickImageRequestCode)
+        }
+
+        btnGetCurrentLocation.setOnClickListener {
+            getCurrentLocation()
         }
 
         btnSaveAdvert.setOnClickListener {
-            saveAdvert()
-        }
-    }
 
-    private fun openImagePicker() {
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
-        intent.type = "image/*"
-        intent.addCategory(Intent.CATEGORY_OPENABLE)
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-        startActivityForResult(intent, pickImageRequestCode)
-    }
+            val inserted = databaseHelper.insertAdvert(
+                postType = if (radioLost.isChecked) "Lost" else "Found",
+                name = editName.text.toString(),
+                phone = editPhone.text.toString(),
+                description = editDescription.text.toString(),
+                dateLostFound = editDateLostFound.text.toString(),
+                location = editLocation.text.toString(),
+                category = spinnerCategory.selectedItem.toString(),
+                imageUri = selectedImageUri.toString(),
+                createdAt = today,
+                latitude = latitude,
+                longitude = longitude
+            )
 
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-
-        if (requestCode == pickImageRequestCode && resultCode == RESULT_OK && data != null) {
-            selectedImageUri = data.data
-
-            selectedImageUri?.let { uri ->
-                try {
-                    val takeFlags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    contentResolver.takePersistableUriPermission(uri, takeFlags)
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
-
-                imagePreview.setImageURI(uri)
+            if (inserted) {
+                Toast.makeText(this, "Advert Saved", Toast.LENGTH_SHORT).show()
+                finish()
+            } else {
+                Toast.makeText(this, "Error", Toast.LENGTH_SHORT).show()
             }
         }
     }
 
-    private fun saveAdvert() {
-        val postType = if (radioLost.isChecked) "Lost" else "Found"
-        val name = editName.text.toString().trim()
-        val phone = editPhone.text.toString().trim()
-        val description = editDescription.text.toString().trim()
-        val dateLostFound = editDateLostFound.text.toString().trim()
-        val location = editLocation.text.toString().trim()
-        val category = spinnerCategory.selectedItem.toString()
+    private fun getCurrentLocation() {
 
-        val createdAt = SimpleDateFormat(
-            "yyyy-MM-dd HH:mm:ss",
-            Locale.getDefault()
-        ).format(Date())
+        if (
+            ActivityCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
 
-        if (name.isEmpty()) {
-            editName.error = "Name is required"
-            editName.requestFocus()
+            ActivityCompat.requestPermissions(
+                this,
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION),
+                1
+            )
+
             return
         }
 
-        if (phone.isEmpty()) {
-            editPhone.error = "Phone number is required"
-            editPhone.requestFocus()
-            return
+        val fusedLocationClient =
+            LocationServices.getFusedLocationProviderClient(this)
+
+        fusedLocationClient.lastLocation.addOnSuccessListener { location: Location? ->
+
+            if (location != null) {
+
+                latitude = location.latitude
+                longitude = location.longitude
+
+                val geocoder = Geocoder(this, Locale.getDefault())
+
+                val addresses =
+                    geocoder.getFromLocation(latitude, longitude, 1)
+
+                if (!addresses.isNullOrEmpty()) {
+
+                    editLocation.setText(addresses[0].getAddressLine(0))
+                }
+            }
         }
+    }
 
-        if (description.isEmpty()) {
-            editDescription.error = "Description is required"
-            editDescription.requestFocus()
-            return
-        }
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?
+    ) {
 
-        if (dateLostFound.isEmpty()) {
-            editDateLostFound.error = "Date is required"
-            editDateLostFound.requestFocus()
-            return
-        }
+        super.onActivityResult(requestCode, resultCode, data)
 
-        if (location.isEmpty()) {
-            editLocation.error = "Location is required"
-            editLocation.requestFocus()
-            return
-        }
+        if (
+            requestCode == pickImageRequestCode &&
+            resultCode == RESULT_OK
+        ) {
 
-        if (selectedImageUri == null) {
-            Toast.makeText(this, "Please upload an image", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        val inserted = databaseHelper.insertAdvert(
-            postType = postType,
-            name = name,
-            phone = phone,
-            description = description,
-            dateLostFound = dateLostFound,
-            location = location,
-            category = category,
-            imageUri = selectedImageUri.toString(),
-            createdAt = createdAt
-        )
-
-        if (inserted) {
-            Toast.makeText(this, "Advert saved successfully", Toast.LENGTH_SHORT).show()
-            finish()
-        } else {
-            Toast.makeText(this, "Error saving advert", Toast.LENGTH_SHORT).show()
+            selectedImageUri = data?.data
         }
     }
 }

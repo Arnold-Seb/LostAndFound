@@ -2,6 +2,7 @@ package com.example.lostandfound
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Button
@@ -15,6 +16,7 @@ class DetailActivity : Activity() {
     private lateinit var textTitle: TextView
     private lateinit var textDetails: TextView
     private lateinit var btnRemoveAdvert: Button
+    private lateinit var btnViewLocation: Button
 
     private lateinit var databaseHelper: DatabaseHelper
 
@@ -29,6 +31,7 @@ class DetailActivity : Activity() {
         textTitle = findViewById(R.id.textTitle)
         textDetails = findViewById(R.id.textDetails)
         btnRemoveAdvert = findViewById(R.id.btnRemoveAdvert)
+        btnViewLocation = findViewById(R.id.btnViewLocation)
 
         databaseHelper = DatabaseHelper(this)
 
@@ -44,6 +47,10 @@ class DetailActivity : Activity() {
 
         btnRemoveAdvert.setOnClickListener {
             confirmDelete()
+        }
+
+        btnViewLocation.setOnClickListener {
+            openLocationOnMap()
         }
     }
 
@@ -75,6 +82,10 @@ class DetailActivity : Activity() {
             
             Location: ${currentAdvert.location}
             
+            Latitude: ${currentAdvert.latitude}
+            
+            Longitude: ${currentAdvert.longitude}
+            
             Posted At: ${currentAdvert.createdAt}
         """.trimIndent()
 
@@ -84,6 +95,36 @@ class DetailActivity : Activity() {
             detailImage.setImageURI(Uri.parse(currentAdvert.imageUri))
         } catch (e: Exception) {
             detailImage.setImageResource(android.R.drawable.ic_menu_gallery)
+        }
+    }
+
+    private fun openLocationOnMap() {
+        val currentAdvert = advert
+
+        if (currentAdvert == null) {
+            Toast.makeText(this, "Location not available", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        if (currentAdvert.latitude == 0.0 && currentAdvert.longitude == 0.0) {
+            Toast.makeText(this, "This advert does not have saved coordinates", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        val uri = Uri.parse(
+            "geo:${currentAdvert.latitude},${currentAdvert.longitude}?q=${currentAdvert.latitude},${currentAdvert.longitude}(${Uri.encode(currentAdvert.description)})"
+        )
+
+        val intent = Intent(Intent.ACTION_VIEW, uri)
+        intent.setPackage("com.google.android.apps.maps")
+
+        try {
+            startActivity(intent)
+        } catch (e: Exception) {
+            val browserUri = Uri.parse(
+                "https://www.google.com/maps/search/?api=1&query=${currentAdvert.latitude},${currentAdvert.longitude}"
+            )
+            startActivity(Intent(Intent.ACTION_VIEW, browserUri))
         }
     }
 
